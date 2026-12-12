@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="10">
+<title>netwatch alerts</title>
+<style>
+  :root { --bg:#0f1419; --panel:#182028; --text:#d8dee6; --muted:#8a96a3; --line:#26313c;
+          --low:#4fb3d9; --medium:#e0b341; --high:#e5574f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:16px; }
+  h1 { margin:0; font-size:18px; }
+  .muted { color:var(--muted); }
+  main { padding:20px 24px; }
+  .tiles { display:flex; gap:12px; margin-bottom:18px; }
+  .tile { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 16px; min-width:120px; }
+  .tile b { display:block; font-size:24px; }
+  .filters { margin-bottom:12px; display:flex; gap:8px; align-items:center; }
+  select, button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  tr.acked { opacity:.45; }
+  .sev { font-weight:600; text-transform:uppercase; font-size:12px; }
+  .sev.low { color:var(--low); } .sev.medium { color:var(--medium); } .sev.high { color:var(--high); }
+  code { font-size:12px; color:var(--muted); }
+  details summary { cursor:pointer; color:var(--muted); }
+  pre { margin:6px 0 0; white-space:pre-wrap; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>netwatch</h1>
+  <span class="muted">refreshes every 10 s</span>
+</header>
+<main>
+  <div class="tiles">
+    {% for s in ["high", "medium", "low"] %}
+    <div class="tile"><span class="sev {{ s }}">{{ s }}</span><b>{{ totals[s] }}</b></div>
+    {% endfor %}
+  </div>
+
+  <form class="filters" method="get">
+    <select name="severity">
+      <option value="">all severities</option>
+      {% for s in ["high", "medium", "low"] %}
+      <option value="{{ s }}" {% if sev == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="detector">
+      <option value="">all detectors</option>
+      {% for d in detectors %}
+      <option value="{{ d }}" {% if det == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+
+  <table>
+    <tr><th>Time</th><th>Severity</th><th>Detector</th><th>Source</th><th>Target</th><th>What happened</th><th>ATT&amp;CK</th><th></th></tr>
+    {% for a in alerts %}
+    <tr class="{{ 'acked' if a.acked }}">
+      <td><code>{{ a.ts | clock }}</code></td>
+      <td class="sev {{ a.severity }}">{{ a.severity }}</td>
+      <td>{{ a.detector }}</td>
+      <td>{{ a.src }}</td>
+      <td>{{ a.dst }}</td>
+      <td>{{ a.summary }}
+        {% if a.details %}<details><summary>details</summary><pre>{{ a.details | tojson(indent=2) }}</pre></details>{% endif %}
+      </td>
+      <td>{% if a.technique %}<code>{{ a.technique }}</code>{% endif %}</td>
+      <td>{% if not a.acked %}
+        <form method="post" action="{{ url_for('ack', alert_id=a.id) }}"><button>Ack</button></form>
+      {% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="muted">No alerts yet. Run <code>python -m netwatch replay samples/mixed.pcap</code> to see some.</td></tr>
+    {% endfor %}
+  </table>
+</main>
+</body>
+</html>

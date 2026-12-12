@@ -1,0 +1,31 @@
+# netwatch configuration. Thresholds are per source unless noted.
+
+database: alerts.db
+cooldown_seconds: 60          # quiet period per detector and key after an alert
+
+# Sources that never trigger alerts (your own scanner, a monitoring server, etc.)
+allowlist:
+  - 127.0.0.0/8
+
+detectors:
+  port_scan:
+    window_seconds: 10
+    distinct_ports: 20        # distinct (host, port) pairs probed in the window
+  syn_flood:
+    window_seconds: 5
+    syn_count: 200            # SYNs to one destination in the window
+  brute_force:
+    window_seconds: 60
+    attempts: 15              # new connections to one login service in the window
+    ports: [21, 22, 23, 445, 3389]
+  icmp_sweep:
+    window_seconds: 10
+    distinct_hosts: 15
+  dns_tunnel:
+    window_seconds: 60
+    min_label_length: 30      # one subdomain label this long is suspicious
+    min_entropy: 3.8          # bits per character for shorter labels
+    suspicious_queries: 10    # unique suspicious queries to one domain in the window
+  anomaly:
+    enabled: false            # run `netwatch train` first, then set to true
+    model_path: model.joblib
