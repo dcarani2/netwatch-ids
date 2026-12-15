@@ -1,29 +1,13 @@
-"""Optional anomaly detector (scikit-learn IsolationForest).
+"""Optional anomaly detector (scikit-learn Isolation Forest).
 
-Rules catch attacks you can describe in advance. This catches sources whose
-behavior doesn't match a baseline you recorded, even when no rule fits.
+Flags sources whose behavior doesn't match a recorded baseline, even when no
+rule fits. Traffic is cut into 10-second buckets; each source in a bucket
+becomes five numbers (packets, bytes, distinct destinations, distinct ports,
+share of bare SYNs). Training fits the model on normal traffic and records a
+cutoff just below the lowest baseline score, so traffic like the baseline
+never alerts. Sources with fewer than min_packets in a bucket are skipped.
 
-How it works:
-  1. Traffic is cut into fixed time buckets (10 s by default).
-  2. For each source in a bucket we compute five numbers: packets, bytes,
-     distinct destinations, distinct destination ports, and share of packets
-     that are bare SYNs.
-  3. `netwatch train baseline.pcap` fits an IsolationForest on those vectors
-     from normal traffic and saves it.
-  4. Training also records a cutoff just below the lowest score any baseline
-     vector got. At run time, each closed bucket is scored, and only vectors
-     scoring under that cutoff raise a low-severity alert for a human to check.
-     Using a cutoff from the data, not the model's default contamination rate,
-     means clean traffic resembling the baseline doesn't fire at all.
-  5. Sources with only a handful of packets in a bucket are skipped: five
-     numbers computed from two packets are noise, and a spoofed flood would
-     otherwise raise one alert per fake address. Floods are the rule
-     detectors' job anyway.
-
-Limits worth knowing: the model only knows what "normal" looked like in the
-baseline you gave it, and a baseline recorded with an attacker already present
-teaches the model that the attack is normal. The saved model is a pickle file,
-so only load models you trained yourself.
+The model is saved as a pickle, so only load models you trained yourself.
 """
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 """Rule-based detectors. Each one answers a single question about recent traffic.
 
-Thresholds come from config.yaml. Defaults are tuned for a home or small-office
-network; a busy enterprise network would need higher numbers and an allowlist.
+Thresholds come from config.yaml. The defaults are starting points for a home or
+small-office network; a busy network needs higher numbers and an allowlist.
 """
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def shannon_entropy(text: str) -> float:
 
 
 def base_domain(name: str) -> str:
-    """Last two labels. Good enough for a demo; misses suffixes like .co.uk."""
+    """Last two labels. A simple approximation that misses suffixes like .co.uk."""
     parts = name.split(".")
     return ".".join(parts[-2:]) if len(parts) >= 2 else name
 

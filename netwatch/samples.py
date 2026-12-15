@@ -13,7 +13,7 @@ import string
 from scapy.all import DNS, DNSQR, ICMP, IP, TCP, UDP, Ether, wrpcap
 
 LAN = "10.0.0."
-START = 1_765_000_000.0  # fixed start time so output is reproducible
+START = 1_796_126_400.0  # fixed start time (2026-12-01 12:00 UTC) so output is reproducible
 
 
 def _stamp(pkts, start, gap):

@@ -4,9 +4,9 @@ A small network intrusion detection system in Python. It watches traffic live or
 
 ![Dashboard](docs/dashboard.png)
 
-**History:** First built in August 2025 as a home-network project. Rebuilt from scratch in December 2026 with a cleaner design, synthetic test traffic, and a test suite. The rebuild notes below cover what changed and why.
+**History:** First built in August 2025 as a home-network project. The original code was lost, so it was rebuilt from scratch in December 2026, with synthetic test traffic and a test suite.
 
-Both versions were built with AI assistance (Claude). The rebuild was tested against synthetic attack and normal traffic, and the rebuild notes list the problems that testing caught.
+Both versions were built with AI assistance (Claude).
 
 ## What it detects
 
@@ -86,7 +86,7 @@ pcap file or interface ──> capture.py ──> PacketEvent ──> engine.py 
 
 ## Design decisions
 
-- **Windows use packet timestamps, not the system clock.** Replaying a capture gives the same alerts as watching it live, and the tests are deterministic.
+- **Time windows use packet timestamps, not the system clock.** Replaying a capture gives the same alerts as watching it live, and the tests are deterministic.
 - **Each alert has a cooldown.** After an alert, the same detector stays quiet for that key for 60 seconds. Without this, one port scan produces hundreds of identical alerts and buries everything else.
 - **SYN floods are counted per service, not per host.** A fast port scan also sends hundreds of SYNs to one host, but spreads them across ports. Keying on host and port lets each attack trigger only its own detector.
 - **DNS tunneling needs two signals.** A query must look suspicious (a long label, or high Shannon entropy) and there must be at least 10 unique ones to the same domain. One odd CDN hostname doesn't fire it.
@@ -96,7 +96,7 @@ pcap file or interface ──> capture.py ──> PacketEvent ──> engine.py 
 
 ## Tuning
 
-All thresholds are in `config.yaml`. The defaults suit a home or small-office network. On a busy network, raise the thresholds and add your scanners, monitoring servers, and DNS resolvers to `allowlist`.
+All thresholds are in `config.yaml`. The defaults are starting points for a home or small-office network and have only been tested against the synthetic samples. On a busy network, raise the thresholds and add your scanners, monitoring servers, and DNS resolvers to `allowlist`.
 
 ## Tests
 
@@ -111,6 +111,7 @@ python -m pytest
 - **Encrypted traffic:** It sees connection patterns, not contents. Brute force is inferred from repeated connections; it can't see failed logins inside SSH or RDP.
 - **Slow attacks get through.** A scan that sends one probe every few seconds never fills the 10-second window. There's a test that documents this on purpose. The anomaly model also skips sources below 10 packets per window, so it misses the same low-and-slow traffic.
 - **IPv4 only**, single process, no packet reassembly.
+- **The dashboard has no login.** It is meant for local use only.
 - **Base domains are approximated** as the last two labels, which is wrong for suffixes like `.co.uk`.
 - **The anomaly model is only as good as its baseline.** A baseline recorded while an attacker was present teaches the model the attack is normal. Isolation Forest scores also flatten out beyond the range of the training data, so very extreme traffic scores about the same as moderately unusual traffic. The model is saved as a pickle, so only load models you trained yourself.
 
@@ -118,14 +119,10 @@ This is a learning project, not a replacement for Suricata or Zeek.
 
 ## Rebuild notes (December 2026)
 
-The 2025 version worked but mixed capture, detection, and the web interface together, and had no tests. The rebuild:
+Testing the rebuild found two problems:
 
-- separated capture, detection, storage, and display so each part can be tested on its own
-- added the synthetic sample generator, so every detector can be demonstrated safely
-- added DNS tunneling and ICMP sweep detection and the ATT&CK mapping
-- found two real problems through testing:
-  - a fast port scan also set off the SYN flood alert; fixed by keying floods on host and port
-  - the first anomaly model flagged every spoofed address in a flood one at a time (241 alerts on one capture) and raised false alarms on clean traffic; fixed with a minimum packet count and a cutoff derived from the baseline. It now raises no false alarms across 1,088 windows of fresh clean traffic
+- A fast port scan also set off the SYN flood alert. Fixed by counting floods per host and port.
+- The first anomaly model flagged every spoofed address in a flood separately (241 alerts on one capture) and raised false alarms on clean traffic. Fixed with a minimum packet count and a cutoff taken from the baseline. It now raises no false alarms across 1,088 windows of fresh clean traffic.
 
 ## License
 

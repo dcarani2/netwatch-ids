@@ -1,10 +1,7 @@
-"""Read-only alert dashboard (Flask).
+"""Alert dashboard (Flask). Binds to 127.0.0.1 by default.
 
-Binds to 127.0.0.1 by default so it isn't exposed to the network. Jinja
-auto-escapes everything rendered into the page, which matters here: alert
-fields like DNS query names come straight from network traffic, so an attacker
-controls them. Without escaping, a crafted query name could inject script into
-the dashboard.
+Alert fields such as DNS query names come from network traffic, so they are
+attacker-controlled. Jinja auto-escaping keeps them from injecting script.
 """
 from __future__ import annotations
 

@@ -13,7 +13,7 @@ detectors:
     distinct_ports: 20        # distinct (host, port) pairs probed in the window
   syn_flood:
     window_seconds: 5
-    syn_count: 200            # SYNs to one destination in the window
+    syn_count: 200            # SYNs to one host and port in the window
   brute_force:
     window_seconds: 60
     attempts: 15              # new connections to one login service in the window
